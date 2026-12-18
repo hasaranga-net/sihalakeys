@@ -1,0 +1,2 @@
+-keep class com.sihalakeys.ime.RustEngine { *; }
+-keepclassmembers class com.sihalakeys.ime.RustEngine { native <methods>; }

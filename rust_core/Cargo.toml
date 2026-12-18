@@ -1,0 +1,16 @@
+[package]
+name = "sihalakeys_core"
+version = "0.1.0"
+edition = "2021"
+description = "Rust keyboard engine for a Helakuru-style Sinhala/English Android IME"
+
+[lib]
+name = "sihalakeys_core"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+log = "0.4"
+android_logger = "0.14"

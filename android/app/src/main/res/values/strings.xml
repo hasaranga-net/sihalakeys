@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SihalaKeys</string>
+    <string name="ime_name">SihalaKeys (සිංහල Rust)</string>
+    <string name="subtype_sinhala_phonetic">සිංහල (Singlish)</string>
+    <string name="subtype_sinhala_wijesekera">සිංහල (විජේසේකර)</string>
+    <string name="subtype_english">English (US)</string>
+    <string name="settings_subtitle">Fast Sinhala &amp; English keyboard powered by Rust</string>
+</resources>
