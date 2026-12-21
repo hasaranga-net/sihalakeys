@@ -42,6 +42,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
     private var currentTheme: ThemePalette = Themes.SIHALA_BLUE
     private var imeActionId: Int = EditorInfo.IME_ACTION_NONE
     private var isComposing: Boolean = false
+    private var hasTextSelection: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -100,7 +101,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         }
 
         btnEmojiBack.setOnClickListener { showEmojiPanel(false) }
-        btnEmojiBackspace.setOnClickListener { applyOutput(engine.backspace()) }
+        btnEmojiBackspace.setOnClickListener { handleBackspace() }
 
         setupEmojiTabs()
         loadPreferences()
@@ -121,11 +122,44 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
             else -> "↵"
         }
         if (::keyboardView.isInitialized) {
+            if (!restarting && ::engine.isInitialized) {
+                engine.clearBuffers()
+                isComposing = false
+                hasTextSelection = false
+            }
             loadPreferences()
             keyboardView.setEnterLabel(enterLabel)
             showEmojiPanel(false)
             keyboardView.setLayout(engine.getLayout())
             renderState(engine.getState())
+        }
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        hasTextSelection = newSelStart != newSelEnd
+        if (!::engine.isInitialized) return
+
+        val selectionMovedOutsideComposing =
+            hasTextSelection ||
+                (candidatesEnd >= 0 && (newSelStart != candidatesEnd || newSelEnd != candidatesEnd))
+
+        if (selectionMovedOutsideComposing) {
+            val out = engine.clearBuffers()
+            if (isComposing) {
+                currentInputConnection?.finishComposingText()
+                isComposing = false
+            }
+            if (::modeChip.isInitialized) {
+                renderState(out)
+            }
         }
     }
 
@@ -144,7 +178,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         when (key.kind) {
             "char" -> applyOutput(engine.processKey(key.output))
             "shift" -> applyOutput(engine.toggleShift())
-            "backspace" -> applyOutput(engine.backspace())
+            "backspace" -> handleBackspace()
             "space" -> applyOutput(engine.space())
             "enter" -> applyOutput(engine.enter())
             "lang" -> applyOutput(engine.cycleMode())
@@ -157,6 +191,37 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
 
     override fun onLangLongPress() {
         showModePickerDialog()
+    }
+
+    private fun handleBackspace() {
+        val ic = currentInputConnection
+        val selected = ic?.getSelectedText(0)
+        if (ic != null && (!selected.isNullOrEmpty() || hasTextSelection)) {
+            val out = engine.clearBuffers()
+            ic.finishComposingText()
+            isComposing = false
+            ic.commitText("", 1)
+            hasTextSelection = false
+            renderState(out)
+            return
+        }
+
+        val out = engine.backspace()
+        if (out.deleteBeforeCursor == 1 && out.commitText.isEmpty() && out.composingText.isEmpty()) {
+            // Use KEYCODE_DEL so Android editors also handle selections, emojis, and combining marks cleanly.
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            if (isComposing) {
+                ic?.setComposingText("", 1)
+                ic?.finishComposingText()
+                isComposing = false
+            }
+            if (out.layoutChanged) {
+                keyboardView.setLayout(engine.getLayout())
+            }
+            renderState(out)
+            return
+        }
+        applyOutput(out)
     }
 
     private fun applyOutput(out: EngineOutput) {

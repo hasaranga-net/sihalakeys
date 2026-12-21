@@ -439,6 +439,17 @@ impl KeyboardEngine {
         word
     }
 
+    /// Clears all composing/prediction buffers without committing any text.
+    /// Used when the user moves the cursor, selects text, or deletes a selection.
+    pub fn clear_buffers(&mut self) -> EngineOutput {
+        self.raw_buffer.clear();
+        self.wije_word.clear();
+        self.wije_prev_char = None;
+        self.wije_state.reset();
+        self.en_buffer.clear();
+        self.state_output(false)
+    }
+
     /// Commits any active composing text without inserting a space.
     pub fn commit_composing(&mut self) -> EngineOutput {
         let committed = match self.mode {
@@ -750,6 +761,20 @@ mod tests {
         assert_eq!(switched.commit_text, "සිංහල");
         assert_eq!(switched.mode, InputMode::English);
         assert!(switched.layout_changed);
+    }
+
+    #[test]
+    fn clear_buffers_discards_without_committing() {
+        let mut eng = KeyboardEngine::new();
+        for ch in "amma".chars() {
+            eng.process_key(&ch.to_string());
+        }
+        let cleared = eng.clear_buffers();
+        assert!(cleared.commit_text.is_empty());
+        assert!(cleared.composing_text.is_empty());
+        assert!(cleared.raw_input.is_empty());
+        let after_bs = eng.backspace();
+        assert_eq!(after_bs.delete_before_cursor, 1);
     }
 
     #[test]

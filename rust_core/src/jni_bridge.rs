@@ -102,6 +102,16 @@ pub unsafe extern "system" fn Java_com_sihalakeys_ime_RustEngine_nativeCommitCom
 }
 
 #[no_mangle]
+pub unsafe extern "system" fn Java_com_sihalakeys_ime_RustEngine_nativeClearBuffers(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) -> jstring {
+    let out = engine_mut(handle).clear_buffers();
+    output_to_jstring(&env, &out)
+}
+
+#[no_mangle]
 pub unsafe extern "system" fn Java_com_sihalakeys_ime_RustEngine_nativeSelectSuggestion(
     mut env: JNIEnv,
     _class: JClass,

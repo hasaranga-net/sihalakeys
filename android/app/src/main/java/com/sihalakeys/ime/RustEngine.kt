@@ -49,6 +49,7 @@ class RustEngine : AutoCloseable {
     fun space(): EngineOutput = parseOutput(nativeSpace(handle))
     fun enter(): EngineOutput = parseOutput(nativeEnter(handle))
     fun commitComposing(): EngineOutput = parseOutput(nativeCommitComposing(handle))
+    fun clearBuffers(): EngineOutput = parseOutput(nativeClearBuffers(handle))
     fun selectSuggestion(word: String): EngineOutput = parseOutput(nativeSelectSuggestion(handle, word))
     fun insertEmoji(emoji: String): EngineOutput = parseOutput(nativeInsertEmoji(handle, emoji))
     fun setMode(mode: String): EngineOutput = parseOutput(nativeSetMode(handle, mode))
@@ -153,6 +154,7 @@ class RustEngine : AutoCloseable {
     private external fun nativeSpace(handle: Long): String
     private external fun nativeEnter(handle: Long): String
     private external fun nativeCommitComposing(handle: Long): String
+    private external fun nativeClearBuffers(handle: Long): String
     private external fun nativeSelectSuggestion(handle: Long, word: String): String
     private external fun nativeInsertEmoji(handle: Long, emoji: String): String
     private external fun nativeSetMode(handle: Long, mode: String): String
