@@ -58,8 +58,8 @@ class KeyboardView @JvmOverloads constructor(
         }
     }
     private val langLongPress = Runnable {
-        val active = activeKey ?: return
-        if (active.key.kind == "lang") {
+        val active = activeKey
+        if (active != null && active.key.kind == "lang") {
             longPressTriggered = true
             performHaptic()
             listener?.onLangLongPress()
