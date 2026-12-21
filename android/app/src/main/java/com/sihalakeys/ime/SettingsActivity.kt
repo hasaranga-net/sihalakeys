@@ -42,18 +42,20 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val themeGroup = findViewById<RadioGroup>(R.id.themeGroup)
-        when (prefs.getString(SihalaImeService.KEY_THEME, Themes.SIHALA_BLUE.id)) {
-            Themes.MIDNIGHT_DARK.id -> themeGroup.check(R.id.radioThemeDark)
-            Themes.PURE_LIGHT.id -> themeGroup.check(R.id.radioThemeLight)
+        when (prefs.getString(SihalaImeService.KEY_THEME, Themes.FLORIS_DARK.id)) {
+            Themes.FLORIS_LIGHT.id -> themeGroup.check(R.id.radioThemeLight)
+            Themes.FLORIS_AMOLED.id -> themeGroup.check(R.id.radioThemeAmoled)
+            Themes.SIHALA_BLUE.id -> themeGroup.check(R.id.radioThemeBlue)
             Themes.EMERALD_LANKA.id -> themeGroup.check(R.id.radioThemeEmerald)
-            else -> themeGroup.check(R.id.radioThemeBlue)
+            else -> themeGroup.check(R.id.radioThemeFlorisDark)
         }
         themeGroup.setOnCheckedChangeListener { _, checkedId ->
             val id = when (checkedId) {
-                R.id.radioThemeDark -> Themes.MIDNIGHT_DARK.id
-                R.id.radioThemeLight -> Themes.PURE_LIGHT.id
+                R.id.radioThemeLight -> Themes.FLORIS_LIGHT.id
+                R.id.radioThemeAmoled -> Themes.FLORIS_AMOLED.id
+                R.id.radioThemeBlue -> Themes.SIHALA_BLUE.id
                 R.id.radioThemeEmerald -> Themes.EMERALD_LANKA.id
-                else -> Themes.SIHALA_BLUE.id
+                else -> Themes.FLORIS_DARK.id
             }
             prefs.edit().putString(SihalaImeService.KEY_THEME, id).apply()
         }

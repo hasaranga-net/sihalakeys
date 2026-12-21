@@ -9,7 +9,7 @@ A **Helakuru-inspired** Android keyboard (IME) whose entire composition, transli
 - **English (QWERTY)** — One-tap switch (`සිං` / `විජේ` / `EN`) with offline word suggestions.
 - **Numbers & Symbols** — Two symbol layers (`?123` and `=\<`).
 - **Emoji Picker** — Categorized emoji drawer served from Rust (Smileys, Gestures, Hearts, Sri Lanka, Objects).
-- **Custom Canvas Keyboard UI** — Key press preview popups, Sinhala corner hints on Singlish/Wijesekera keys, repeating Backspace, long-press language switcher, haptic vibration, and **4 themes** (Sihala Blue, Midnight Dark, Pure Light, Emerald Lanka).
+- **FlorisBoard-Style UI** — Flat Material 3 keycap geometry, subtle hairline borders & `1dp` elevation, Smartbar with inline divider-separated suggestions & one-tap **clipboard paste**, **spacebar swipe cursor movement**, elevated surface key-preview popups, Shift/Caps indicator bar, active-tab-underlined emoji drawer, and **5 themes** (`Floris Dark`, `Floris Light`, `Floris AMOLED`, `Material Blue`, `Emerald Lanka`).
 - **Setup & Settings Activity** — Guided enable/select buttons, default mode, theme picker, toggles, and a live test input box.
 
 ## Project Structure

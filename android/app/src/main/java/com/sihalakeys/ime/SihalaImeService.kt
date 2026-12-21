@@ -1,7 +1,10 @@
 package com.sihalakeys.ime
 
 import android.app.AlertDialog
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
@@ -15,19 +18,20 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Android InputMethodService hosting the Rust-backed SihalaKeys engine.
- *
- * Delegates all Sinhala phonetic (Singlish) transliteration, Wijesekera Kombuwa
- * reordering, layout definitions, emoji data, and word predictions to Rust via JNI.
+ * Android InputMethodService with a FlorisBoard-inspired Material 3 Smartbar &
+ * Canvas keyboard UI backed by the Rust SihalaKeys engine via JNI.
  */
 class SihalaImeService : InputMethodService(), KeyboardView.Listener {
 
     private lateinit var engine: RustEngine
     private lateinit var rootView: LinearLayout
     private lateinit var topBar: LinearLayout
+    private lateinit var smartbarDivider: View
+    private lateinit var emojiDivider: View
     private lateinit var modeChip: TextView
     private lateinit var rawInputBadge: TextView
     private lateinit var suggestionsRow: LinearLayout
+    private lateinit var btnClipboard: TextView
     private lateinit var btnTheme: TextView
     private lateinit var btnSettings: TextView
     private lateinit var keyboardView: KeyboardView
@@ -39,7 +43,8 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
     private lateinit var btnEmojiBackspace: TextView
 
     private var emojiCategories: List<EmojiCategory> = emptyList()
-    private var currentTheme: ThemePalette = Themes.SIHALA_BLUE
+    private var currentEmojiTab: Int = 0
+    private var currentTheme: ThemePalette = Themes.FLORIS_DARK
     private var imeActionId: Int = EditorInfo.IME_ACTION_NONE
     private var isComposing: Boolean = false
     private var hasTextSelection: Boolean = false
@@ -61,9 +66,12 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         val view = layoutInflater.inflate(R.layout.ime_container, null)
         rootView = view.findViewById(R.id.imeRoot)
         topBar = view.findViewById(R.id.topBar)
+        smartbarDivider = view.findViewById(R.id.smartbarDivider)
+        emojiDivider = view.findViewById(R.id.emojiDivider)
         modeChip = view.findViewById(R.id.modeChip)
         rawInputBadge = view.findViewById(R.id.rawInputBadge)
         suggestionsRow = view.findViewById(R.id.suggestionsRow)
+        btnClipboard = view.findViewById(R.id.btnClipboard)
         btnTheme = view.findViewById(R.id.btnTheme)
         btnSettings = view.findViewById(R.id.btnSettings)
         keyboardView = view.findViewById(R.id.keyboardView)
@@ -77,12 +85,14 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         keyboardView.listener = this
 
         modeChip.setOnClickListener {
-            val out = engine.cycleMode()
-            applyOutput(out)
+            applyOutput(engine.cycleMode())
         }
         modeChip.setOnLongClickListener {
             showModePickerDialog()
             true
+        }
+        btnClipboard.setOnClickListener {
+            pasteFromClipboard()
         }
         btnTheme.setOnClickListener {
             val next = Themes.next(currentTheme.id)
@@ -91,6 +101,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
                 .putString(KEY_THEME, next.id)
                 .apply()
             applyTheme(next)
+            setupEmojiTabs()
             renderSuggestions(engine.getState().suggestions)
         }
         btnSettings.setOnClickListener {
@@ -103,8 +114,8 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         btnEmojiBack.setOnClickListener { showEmojiPanel(false) }
         btnEmojiBackspace.setOnClickListener { handleBackspace() }
 
-        setupEmojiTabs()
         loadPreferences()
+        setupEmojiTabs()
         keyboardView.setLayout(engine.getLayout())
         renderState(engine.getState())
         return view
@@ -128,6 +139,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
                 hasTextSelection = false
             }
             loadPreferences()
+            setupEmojiTabs()
             keyboardView.setEnterLabel(enterLabel)
             showEmojiPanel(false)
             keyboardView.setLayout(engine.getLayout())
@@ -171,6 +183,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
                 currentInputConnection?.commitText(flushed.commitText, 1)
             }
             currentInputConnection?.finishComposingText()
+            isComposing = false
         }
     }
 
@@ -193,6 +206,47 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         showModePickerDialog()
     }
 
+    override fun onCursorMove(deltaChars: Int) {
+        val ic = currentInputConnection ?: return
+        if (isComposing) {
+            val flushed = engine.commitComposing()
+            if (flushed.commitText.isNotEmpty()) {
+                ic.commitText(flushed.commitText, 1)
+            }
+            ic.finishComposingText()
+            isComposing = false
+            renderState(flushed)
+        } else {
+            engine.clearBuffers()
+        }
+        val keyCode = if (deltaChars > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        val count = kotlin.math.abs(deltaChars)
+        repeat(count) {
+            sendDownUpKeyEvents(keyCode)
+        }
+    }
+
+    private fun pasteFromClipboard() {
+        val ic = currentInputConnection ?: return
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = cm.primaryClip
+        val text = if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(this)?.toString()
+        } else {
+            null
+        }
+        if (text.isNullOrEmpty()) return
+
+        val out = engine.clearBuffers()
+        if (isComposing) {
+            ic.finishComposingText()
+            isComposing = false
+        }
+        ic.commitText(text, 1)
+        hasTextSelection = false
+        renderState(out)
+    }
+
     private fun handleBackspace() {
         val ic = currentInputConnection
         val selected = ic?.getSelectedText(0)
@@ -208,7 +262,6 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
 
         val out = engine.backspace()
         if (out.deleteBeforeCursor == 1 && out.commitText.isEmpty() && out.composingText.isEmpty()) {
-            // Use KEYCODE_DEL so Android editors also handle selections, emojis, and combining marks cleanly.
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             if (isComposing) {
                 ic?.setComposingText("", 1)
@@ -277,27 +330,39 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         renderSuggestions(out.suggestions)
     }
 
+    /**
+     * FlorisBoard-style Smartbar inline candidates separated by subtle hairline dividers.
+     */
     private fun renderSuggestions(items: List<String>) {
         suggestionsRow.removeAllViews()
         val dp = resources.displayMetrics.density
         for ((idx, word) in items.withIndex()) {
+            if (idx > 0) {
+                val sep = View(this).apply {
+                    setBackgroundColor(currentTheme.smartbarDivider)
+                    layoutParams = LinearLayout.LayoutParams(
+                        (1 * dp).toInt().coerceAtLeast(1),
+                        (18 * dp).toInt()
+                    )
+                }
+                suggestionsRow.addView(sep)
+            }
+
             val tv = TextView(this).apply {
                 text = word
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setPadding((12 * dp).toInt(), (4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt())
-                setTextColor(if (idx == 0) currentTheme.background else currentTheme.chipText)
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 14 * dp
-                    setColor(if (idx == 0) currentTheme.accent else currentTheme.chipBackground)
+                textSize = if (idx == 0) 15f else 14f
+                typeface = if (idx == 0) {
+                    Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                } else {
+                    Typeface.create("sans-serif", Typeface.NORMAL)
                 }
+                gravity = Gravity.CENTER
+                setPadding((14 * dp).toInt(), (4 * dp).toInt(), (14 * dp).toInt(), (4 * dp).toInt())
+                setTextColor(if (idx == 0) currentTheme.chipPrimaryText else currentTheme.chipText)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    (30 * dp).toInt()
-                ).apply {
-                    marginEnd = (6 * dp).toInt()
-                }
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
                 setOnClickListener {
                     applyOutput(engine.selectSuggestion(word))
                 }
@@ -316,17 +381,45 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         if (emojiCategories.isEmpty()) return
         val dp = resources.displayMetrics.density
         emojiCategories.forEachIndexed { index, category ->
-            val tab = TextView(this).apply {
+            val isSelected = index == currentEmojiTab
+            val wrapper = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                setOnClickListener {
+                    currentEmojiTab = index
+                    setupEmojiTabs()
+                    renderEmojiCategory(index)
+                }
+            }
+            val label = TextView(this).apply {
                 text = "${category.icon} ${category.name}"
                 textSize = 12f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
-                setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0)
-                setTextColor(currentTheme.keyText)
-                setOnClickListener { renderEmojiCategory(index) }
+                setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0)
+                setTextColor(if (isSelected) currentTheme.accent else currentTheme.keyHintText)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    0,
+                    1f
+                )
             }
-            emojiTabs.addView(tab)
+            val indicator = View(this).apply {
+                setBackgroundColor(if (isSelected) currentTheme.accent else 0x00000000)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    (2.5f * dp).toInt()
+                )
+            }
+            wrapper.addView(label)
+            wrapper.addView(indicator)
+            emojiTabs.addView(wrapper)
         }
-        renderEmojiCategory(0)
+        renderEmojiCategory(currentEmojiTab)
     }
 
     private fun renderEmojiCategory(index: Int) {
@@ -373,7 +466,7 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
 
     private fun loadPreferences() {
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        val theme = Themes.byId(prefs.getString(KEY_THEME, Themes.SIHALA_BLUE.id))
+        val theme = Themes.byId(prefs.getString(KEY_THEME, Themes.FLORIS_DARK.id))
         applyTheme(theme)
         keyboardView.vibrationEnabled = prefs.getBoolean(KEY_VIBRATION, true)
         keyboardView.showHints = prefs.getBoolean(KEY_HINTS, true)
@@ -387,20 +480,30 @@ class SihalaImeService : InputMethodService(), KeyboardView.Listener {
         currentTheme = palette
         val dp = resources.displayMetrics.density
         rootView.setBackgroundColor(palette.background)
-        topBar.setBackgroundColor(palette.topBarBackground)
+        topBar.setBackgroundColor(palette.smartbarBackground)
+        smartbarDivider.setBackgroundColor(palette.smartbarDivider)
+        emojiDivider.setBackgroundColor(palette.smartbarDivider)
         emojiPanel.setBackgroundColor(palette.background)
         keyboardView.setTheme(palette)
 
-        modeChip.setTextColor(palette.background)
+        // Soft tonal pill for mode chip (FlorisBoard style)
+        modeChip.setTextColor(palette.accent)
         modeChip.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 15 * dp
-            setColor(palette.accent)
+            cornerRadius = 14 * dp
+            setColor(palette.accentSoft)
         }
         rawInputBadge.setTextColor(palette.keyHintText)
-        btnTheme.setTextColor(palette.keyText)
-        btnSettings.setTextColor(palette.keyText)
+        btnClipboard.setTextColor(palette.keyHintText)
+        btnTheme.setTextColor(palette.keyHintText)
+        btnSettings.setTextColor(palette.keyHintText)
+
         btnEmojiBack.setTextColor(palette.keyText)
+        btnEmojiBack.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 15 * dp
+            setColor(palette.keySpecialBackground)
+        }
         btnEmojiBackspace.setTextColor(palette.keyText)
     }
 

@@ -13,15 +13,15 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
             android:text="SihalaKeys • සිංහල"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:textSize="26sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:alpha="0.75"
+            android:alpha="0.72"
             android:text="@string/settings_subtitle"
             android:textSize="14sp" />
 
@@ -29,9 +29,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:fontFamily="sans-serif-medium"
             android:text="1. Setup"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/btnEnableIme"
@@ -52,9 +52,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:fontFamily="sans-serif-medium"
             android:text="2. Default Input Mode"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
 
         <RadioGroup
             android:id="@+id/modeGroup"
@@ -85,9 +85,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="3. Theme"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:text="3. Theme (FlorisBoard Style)"
+            android:textSize="15sp" />
 
         <RadioGroup
             android:id="@+id/themeGroup"
@@ -96,22 +96,28 @@
             android:layout_marginTop="6dp">
 
             <RadioButton
-                android:id="@+id/radioThemeBlue"
+                android:id="@+id/radioThemeFlorisDark"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Sihala Blue (Helakuru-inspired)" />
-
-            <RadioButton
-                android:id="@+id/radioThemeDark"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Midnight Dark" />
+                android:text="Floris Dark (Default)" />
 
             <RadioButton
                 android:id="@+id/radioThemeLight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Pure Light" />
+                android:text="Floris Light" />
+
+            <RadioButton
+                android:id="@+id/radioThemeAmoled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Floris AMOLED (Pure Black)" />
+
+            <RadioButton
+                android:id="@+id/radioThemeBlue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Material Blue" />
 
             <RadioButton
                 android:id="@+id/radioThemeEmerald"
@@ -124,9 +130,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            android:fontFamily="sans-serif-medium"
             android:text="4. Preferences"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
 
         <Switch
             android:id="@+id/switchVibration"
@@ -138,15 +144,15 @@
             android:id="@+id/switchHints"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:text="Show Sinhala key hints on Singlish keys" />
+            android:text="Show Sinhala key hints on keys" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
+            android:fontFamily="sans-serif-medium"
             android:text="5. Try it here"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
 
         <EditText
             android:id="@+id/testInput"
@@ -163,7 +169,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:alpha="0.65"
-            android:text="Tips: Long-press the language key (සිං / විජේ / EN) to jump directly to Singlish, Wijesekera, or English. Hold ⌫ to delete continuously."
+            android:text="Tips: Slide left/right on the spacebar to move the cursor. Long-press the language key (සිං / විජේ / EN) to pick a mode directly. Hold ⌫ to delete continuously."
             android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>
